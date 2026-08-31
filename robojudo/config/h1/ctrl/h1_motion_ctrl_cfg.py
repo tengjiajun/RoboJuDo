@@ -2,6 +2,10 @@ from robojudo.controller.ctrl_cfgs import MotionH2HCtrlCfg
 
 
 class H1MotionH2HCtrlCfg(MotionH2HCtrlCfg):
+    # Disable MotionGUI by default for scripted/batch playback.
+    # If needed, users can still override to True in custom cfg.
+    motion_ctrl_gui: bool = False
+
     # ==== policy specific configs ====
     track_keypoints_names: list[str] = []
     phc: MotionH2HCtrlCfg.PhcCfg = MotionH2HCtrlCfg.PhcCfg(
@@ -12,4 +16,5 @@ class H1MotionH2HCtrlCfg(MotionH2HCtrlCfg):
     robot: str = "h1"
     # PHC retargeted motion
     # motion_name: str = "dance_sample_h1" # Warning: special heading
-    motion_name: str = "singles/0-KIT_572_punch_right01_poses"
+    # motion_name: str = "singles/0-KIT_572_punch_right01_poses"
+    motion_name: str = "singles/0_feats_out"

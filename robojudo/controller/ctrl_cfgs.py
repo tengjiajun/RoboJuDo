@@ -1,4 +1,6 @@
-from robojudo.config import ASSETS_DIR, Config
+from pathlib import Path
+
+from robojudo.config import ASSETS_DIR, ROOT_DIR, Config
 
 
 class CtrlCfg(Config):
@@ -150,6 +152,36 @@ class BeyondMimicCtrlCfg(CtrlCfg):
         """from beyondmimic asset, used for indexing"""
 
     motion_cfg: MotionCommandCfg
+
+
+class UpperBodyJsonlCtrlCfg(CtrlCfg):
+    ctrl_type: str = "UpperBodyJsonlCtrl"
+
+    motion_jsonl: str
+    """Path to a jsonl file with per-frame upper-body joint targets."""
+
+    playback_speed: float = 1.0
+    loop: bool = True
+    use_interpolation: bool = True
+    hold_last: bool = True
+    clip_to_joint_limits: bool = True
+    default_frame_dt: float = 1.0 / 30.0
+
+    joint_name_map: dict[str, str] = {}
+    """
+    Optional mapping from json joint names to env joint names.
+    Example: "left_shoulder_pitch" -> "left_shoulder_pitch_joint".
+    """
+
+    target_joint_names: list[str] | None = None
+    """Optional subset of joints in the jsonl to override."""
+
+    @property
+    def motion_path(self) -> str:
+        path = Path(self.motion_jsonl)
+        if not path.is_absolute():
+            path = ROOT_DIR / path
+        return path.as_posix()
 
 
 class TwistRedisCtrlCfg(CtrlCfg):

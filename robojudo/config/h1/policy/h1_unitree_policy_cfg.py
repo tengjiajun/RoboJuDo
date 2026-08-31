@@ -36,3 +36,18 @@ class H1UnitreePolicyCfg(UnitreePolicyCfg):
 
     obs_dof: DoFConfig = H1UnitreeDoF()
     action_dof: DoFConfig = obs_dof
+
+
+class H1UnitreeStandPolicyCfg(H1UnitreePolicyCfg):
+    """Use the Unitree lower-body policy without gait progression or velocity commands."""
+
+    force_zero_command: bool = True
+    freeze_phase: bool = True
+    frozen_phase: float = 0.0
+
+
+class H1UnitreeZeroCommandPolicyCfg(H1UnitreePolicyCfg):
+    """Use zero velocity commands while keeping the gait phase active."""
+
+    force_zero_command: bool = True
+    freeze_phase: bool = False

@@ -145,6 +145,39 @@ class RlPipeline(Pipeline):
                 timestep=self.timestep,
             )
 
+    def _apply_upper_body_override(self, pd_target: np.ndarray, ctrl_data: Box):
+        override_data = ctrl_data.get("UpperBodyJsonlCtrl", None)
+        if override_data is None:
+            return pd_target
+
+        override_indices = np.asarray(override_data.get("upper_dof_indices", []), dtype=np.int32)
+        override_pos = np.asarray(override_data.get("upper_dof_pos", []), dtype=np.float32)
+        if len(override_indices) == 0:
+            return pd_target
+
+        if len(override_indices) != len(override_pos):
+            logger.warning(
+                "UpperBodyJsonlCtrl output shape mismatch: "
+                f"indices={len(override_indices)}, values={len(override_pos)}"
+            )
+            return pd_target
+
+        valid_mask = np.logical_and(override_indices >= 0, override_indices < len(pd_target))
+        if not np.all(valid_mask):
+            logger.warning("UpperBodyJsonlCtrl produced out-of-range DoF indices, invalid entries are ignored.")
+            override_indices = override_indices[valid_mask]
+            override_pos = override_pos[valid_mask]
+            if len(override_indices) == 0:
+                return pd_target
+
+        override_pos = np.clip(
+            override_pos,
+            self.env.position_limits[override_indices, 0],
+            self.env.position_limits[override_indices, 1],
+        )
+        pd_target[override_indices] = override_pos
+        return pd_target
+
     def step(self, dry_run=False):
         self.env.update()
         env_data = self.env.get_data()
@@ -157,6 +190,7 @@ class RlPipeline(Pipeline):
 
         obs, extras = self.policy.get_observation(env_data, ctrl_data)
         pd_target = self.policy.get_pd_target(obs)
+        pd_target = self._apply_upper_body_override(pd_target, ctrl_data)
 
         if not dry_run:
             self.env.step(pd_target, extras.get("hand_pose", None))

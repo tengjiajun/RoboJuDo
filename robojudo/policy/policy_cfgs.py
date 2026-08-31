@@ -80,6 +80,10 @@ class UnitreePolicyCfg(PolicyCfg):
         [1.0, 0.0, -1.0],
         [1.0, 0.0, -1.0],
     ]
+    force_zero_command: bool = False
+    freeze_phase: bool = False
+    frozen_phase: float = 0.0
+    gait_phase_rate: float = 1.0
 
 
 class UnitreeWoGaitPolicyCfg(PolicyCfg):

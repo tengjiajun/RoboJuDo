@@ -10,12 +10,17 @@ from robojudo.pipeline.pipeline_cfgs import (
 )
 
 from .ctrl.h1_motion_ctrl_cfg import H1MotionH2HCtrlCfg  # noqa: F401
+from .ctrl.h1_upper_body_jsonl_ctrl_cfg import H1UpperBodyJsonlCtrlCfg  # noqa: F401
 from .env.h1_dummy_env_cfg import H1DummyEnvCfg  # noqa: F401
 from .env.h1_mujuco_env_cfg import H1MujocoEnvCfg  # noqa: F401
 from .env.h1_real_env_cfg import H1RealEnvCfg, H1UnitreeCfg  # noqa: F401
 from .policy.h1_h2h_policy_cfg import H1H2HPolicyCfg  # noqa: F401
 from .policy.h1_smooth_policy_cfg import H1SmoothPolicyCfg  # noqa: F401
-from .policy.h1_unitree_policy_cfg import H1UnitreePolicyCfg  # noqa: F401
+from .policy.h1_unitree_policy_cfg import (
+    H1UnitreePolicyCfg,
+    H1UnitreeStandPolicyCfg,
+    H1UnitreeZeroCommandPolicyCfg,
+)  # noqa: F401
 
 
 # ======================== Basic Configs ======================== #
@@ -103,3 +108,51 @@ class h1_h2h(RlPipelineCfg):
     ]
 
     policy: H1H2HPolicyCfg = H1H2HPolicyCfg()
+
+
+@cfg_registry.register
+class h1_upper_jsonl_override(RlPipelineCfg):
+    """
+    H1 with lower-body Unitree policy + strict upper-body jsonl override.
+    """
+
+    robot: str = "h1"
+    env: H1MujocoEnvCfg = H1MujocoEnvCfg()
+
+    ctrl: list[JoystickCtrlCfg | KeyboardCtrlCfg | H1UpperBodyJsonlCtrlCfg] = [
+        JoystickCtrlCfg(),
+        KeyboardCtrlCfg(),
+        H1UpperBodyJsonlCtrlCfg(),
+    ]
+
+    policy: H1UnitreePolicyCfg = H1UnitreePolicyCfg()
+    do_safety_check: bool = True
+
+
+@cfg_registry.register
+class h1_upper_jsonl_stand_override(h1_upper_jsonl_override):
+    """
+    H1 with frozen lower-body Unitree stand behavior + strict upper-body jsonl override.
+
+    This keeps a separate comparison path from h1_upper_jsonl_override:
+    - lower body still comes from UnitreePolicy PD targets
+    - command is forced to zero
+    - gait phase is frozen, so the policy should not intentionally step
+    - upper body is still overwritten by H1UpperBodyJsonlCtrl
+    """
+
+    policy: H1UnitreeStandPolicyCfg = H1UnitreeStandPolicyCfg()
+
+
+@cfg_registry.register
+class h1_upper_jsonl_zero_cmd_override(h1_upper_jsonl_override):
+    """
+    H1 with active Unitree gait phase + zero velocity command + upper-body jsonl override.
+
+    This is comparison path B:
+    - lower-body policy receives zero command
+    - gait phase still advances, so the policy can use its learned dynamic balance pattern
+    - upper body is overwritten by H1UpperBodyJsonlCtrl
+    """
+
+    policy: H1UnitreeZeroCommandPolicyCfg = H1UnitreeZeroCommandPolicyCfg()

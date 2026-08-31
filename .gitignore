@@ -132,3 +132,7 @@ assets/motions
 logs
 MUJOCO_LOG.TXT
 assets/resources
+
+# Local motion-pipeline runtime artifacts
+.runtime_home/
+h1Motion/

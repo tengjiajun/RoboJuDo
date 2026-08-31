@@ -28,11 +28,18 @@ class UnitreePolicy(Policy):
         self.timestep += 1
 
     def _get_phase(self):
+        if getattr(self.cfg_policy, "freeze_phase", False):
+            return float(getattr(self.cfg_policy, "frozen_phase", 0.0))
+
         cycle_time = 0.8
-        phase = self.timestep * self.dt / cycle_time
+        phase_rate = float(getattr(self.cfg_policy, "gait_phase_rate", 1.0))
+        phase = self.timestep * self.dt * phase_rate / cycle_time
         return phase
 
     def _get_commands(self, ctrl_data):
+        if getattr(self.cfg_policy, "force_zero_command", False):
+            return np.zeros(3)
+
         commands = np.zeros(3)
         for key in ctrl_data.keys():
             if key in ["JoystickCtrl", "UnitreeCtrl"]:
